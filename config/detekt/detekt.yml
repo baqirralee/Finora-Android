@@ -5,6 +5,7 @@ complexity:
     LongMethod:
         active: true
         threshold: 60
+        ignoreAnnotated: ['Composable']
     LongParameterList:
         active: true
         functionThreshold: 6
@@ -36,6 +37,7 @@ style:
               reason: 'Use Timber stripped in release builds.'
     MagicNumber:
         active: true
-        ignoreNumbers: ['-1', '0', '1', '2']
+        ignoreNumbers: [ '-1', '0', '1', '2' ]
         ignorePropertyDeclaration: true
         ignoreCompanionObjectPropertyDeclaration: true
+        ignoreAnnotated: [ 'Composable' ]
