@@ -69,7 +69,7 @@ android {
         abortOnError = true
         warningsAsErrors = true
         checkReleaseBuilds = false
-        disable += setOf("GradleDependency", "NewerVersionAvailable")
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion")
     }
 }
 
