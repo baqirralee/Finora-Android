@@ -6,6 +6,7 @@ import com.finora.app.data.remote.FinoraAuthApi
 import com.finora.app.data.remote.FinoraConfigApi
 import com.finora.app.data.remote.interceptor.AuthInterceptor
 import com.finora.app.data.remote.interceptor.TokenAuthenticator
+import com.finora.app.data.remote.interceptor.CorrelationIdInterceptor
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -48,10 +49,15 @@ object NetworkModule {
     @Singleton
     @AuthOkHttp
     fun provideAuthOkHttpClient(
+        correlationIdInterceptor: CorrelationIdInterceptor,
         loggingInterceptor: HttpLoggingInterceptor,
-    ): OkHttpClient = OkHttpClient.Builder().connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .addInterceptor(loggingInterceptor).build()
+    ): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .addInterceptor(correlationIdInterceptor)
+        .addInterceptor(loggingInterceptor)
+        .build()
 
     @Provides
     @Singleton
@@ -66,12 +72,19 @@ object NetworkModule {
     @Singleton
     @ApiOkHttp
     fun provideApiOkHttpClient(
+        correlationIdInterceptor: CorrelationIdInterceptor,
         authInterceptor: AuthInterceptor,
         tokenAuthenticator: TokenAuthenticator,
         loggingInterceptor: HttpLoggingInterceptor,
-    ): OkHttpClient = OkHttpClient.Builder().connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS).writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .addInterceptor(authInterceptor).authenticator(tokenAuthenticator).addInterceptor(loggingInterceptor).build()
+    ): OkHttpClient = OkHttpClient.Builder()
+        .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .addInterceptor(correlationIdInterceptor)
+        .addInterceptor(authInterceptor)
+        .authenticator(tokenAuthenticator)
+        .addInterceptor(loggingInterceptor)
+        .build()
 
     @Provides
     @Singleton

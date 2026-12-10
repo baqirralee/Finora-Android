@@ -2,6 +2,7 @@ package com.finora.app
 
 import android.app.Application
 import android.os.StrictMode
+import com.finora.app.core.logging.ReleaseSafetyTree
 import com.google.crypto.tink.aead.AeadConfig
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
@@ -20,6 +21,8 @@ class FinoraApplication : Application() {
                     .penaltyLog()
                     .build(),
             )
+        } else {
+            Timber.plant(ReleaseSafetyTree())
         }
     }
 }
