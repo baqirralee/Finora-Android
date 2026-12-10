@@ -11,7 +11,7 @@ import javax.inject.Singleton
 
 @Singleton
 class TinkAeadManager @Inject constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
 ) {
     val aead: Aead by lazy {
         AndroidKeysetManager.Builder()

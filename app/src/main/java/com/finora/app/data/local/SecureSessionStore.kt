@@ -43,7 +43,7 @@ private class TinkSessionSerializer(
         if (cipherBytes.isEmpty()) return defaultValue
         return try {
             val plainBytes = aead.decrypt(cipherBytes, ASSOCIATED_DATA)
-            json.decodeFromString(EncryptedSessionPayload.serializer(), plainBytes.decodeToString())
+            json.decodeFromString<EncryptedSessionPayload>(plainBytes.decodeToString())
         } catch (ex: GeneralSecurityException) {
             throw CorruptionException("Unable to decrypt Finora session store.", ex)
         } catch (ex: SerializationException) {
@@ -52,7 +52,7 @@ private class TinkSessionSerializer(
     }
 
     override suspend fun writeTo(t: EncryptedSessionPayload, output: OutputStream) {
-        val plainBytes = json.encodeToString(EncryptedSessionPayload.serializer(), t).encodeToByteArray()
+        val plainBytes = json.encodeToString(t).encodeToByteArray()
         val cipherBytes = aead.encrypt(plainBytes, ASSOCIATED_DATA)
         output.write(cipherBytes)
     }
