@@ -1,0 +1,19 @@
+# .gitignore
+*.iml
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing & Secrets (ISO 27001 A.5.17 / A.8.25)
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+*.pem
+*.p12

@@ -1,0 +1,41 @@
+build:
+    maxIssues: 0
+
+complexity:
+    LongMethod:
+        active: true
+        threshold: 60
+    LongParameterList:
+        active: true
+        functionThreshold: 6
+        constructorThreshold: 8
+        ignoreDefaultParameters: true
+        ignoreAnnotated: ['Composable']
+    CyclomaticComplexMethod:
+        active: true
+        threshold: 15
+    TooManyFunctions:
+        active: true
+        thresholdInFiles: 20
+        thresholdInClasses: 15
+
+naming:
+    FunctionNaming:
+        active: true
+        ignoreAnnotated: ['Composable']
+
+style:
+    ForbiddenMethodCall:
+        active: true
+        methods:
+            - value: 'android.content.Context.getSharedPreferences'
+              reason: 'Use Tink-encrypted SecureSessionStore (DataStore) per ADR-002.'
+            - value: 'android.util.Log.d'
+              reason: 'Use Timber stripped in release builds to prevent PII leakage.'
+            - value: 'android.util.Log.v'
+              reason: 'Use Timber stripped in release builds.'
+    MagicNumber:
+        active: true
+        ignoreNumbers: ['-1', '0', '1', '2']
+        ignorePropertyDeclaration: true
+        ignoreCompanionObjectPropertyDeclaration: true
