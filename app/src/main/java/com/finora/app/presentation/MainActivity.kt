@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.EventRepeat
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -45,8 +47,18 @@ import com.finora.app.presentation.auth.AuthViewModel
 import com.finora.app.presentation.auth.FinoraSplashScreen
 import com.finora.app.presentation.components.FinoraBrandIcon
 import com.finora.app.presentation.components.FinoraOfflineBanner
+import com.finora.app.presentation.home.HomeScreen
+import com.finora.app.presentation.home.HomeViewModel
+import com.finora.app.presentation.ledger.LedgerScreen
+import com.finora.app.presentation.ledger.LedgerViewModel
+import com.finora.app.presentation.reports.ReportsScreen
+import com.finora.app.presentation.scheduler.SchedulerScreen
+import com.finora.app.presentation.scheduler.SchedulerViewModel
 import com.finora.app.presentation.settings.SettingsScreen
+import com.finora.app.presentation.settings.SettingsUiState
 import com.finora.app.presentation.settings.SettingsViewModel
+import com.finora.app.presentation.simulator.SimulatorScreen
+import com.finora.app.presentation.simulator.SimulatorViewModel
 import com.finora.app.presentation.theme.FinoraTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -124,20 +136,35 @@ private fun MainShell(
     isOnline: Boolean,
     biometricAvailable: Boolean,
     settingsViewModel: SettingsViewModel,
-    settingsState: com.finora.app.presentation.settings.SettingsUiState,
+    settingsState: SettingsUiState,
 ) {
     var activeTab by rememberSaveable { mutableStateOf(MainTab.HOME) }
+    var showSimulator by rememberSaveable { mutableStateOf(false) }
+
+    val homeViewModel: HomeViewModel = hiltViewModel()
+    val ledgerViewModel: LedgerViewModel = hiltViewModel()
+    val schedulerViewModel: SchedulerViewModel = hiltViewModel()
+    val simulatorViewModel: SimulatorViewModel = hiltViewModel()
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        FinoraBrandIcon(size = 30.dp)
-                        Text("Finora", fontWeight = FontWeight.ExtraBold)
+                    if (showSimulator) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { showSimulator = false }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            }
+                            Text("Profit Simulator", fontWeight = FontWeight.ExtraBold)
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            FinoraBrandIcon(size = 30.dp)
+                            Text("Finora", fontWeight = FontWeight.ExtraBold)
+                        }
                     }
                 },
             )
@@ -153,8 +180,11 @@ private fun MainShell(
                         MainTab.SETTINGS -> Icons.Default.Settings
                     }
                     NavigationBarItem(
-                        selected = activeTab == tab,
-                        onClick = { activeTab = tab },
+                        selected = activeTab == tab && !showSimulator,
+                        onClick = {
+                            showSimulator = false
+                            activeTab = tab
+                        },
                         icon = { Icon(icon, contentDescription = tab.label) },
                         label = { Text(tab.label, maxLines = 1) },
                     )
@@ -164,23 +194,83 @@ private fun MainShell(
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             if (!isOnline) {
-                FinoraOfflineBanner(onRetry = {})
+                FinoraOfflineBanner(onRetry = homeViewModel::refreshAll)
             }
             Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                when (activeTab) {
-                    MainTab.SETTINGS -> SettingsScreen(
-                        state = settingsState,
-                        biometricAvailable = biometricAvailable,
-                        onThemeModeChange = settingsViewModel::setThemeMode,
-                        onAccentChange = settingsViewModel::setAccent,
-                        onToggleBiometric = settingsViewModel::setBiometricEnabled,
-                        onSignOut = settingsViewModel::signOut,
-                    )
-                    else -> Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("${activeTab.label} — wired in Phase 6")
-                    }
-                }
+                MainTabContent(
+                    activeTab = activeTab,
+                    showSimulator = showSimulator,
+                    biometricAvailable = biometricAvailable,
+                    homeViewModel = homeViewModel,
+                    ledgerViewModel = ledgerViewModel,
+                    schedulerViewModel = schedulerViewModel,
+                    simulatorViewModel = simulatorViewModel,
+                    settingsViewModel = settingsViewModel,
+                    settingsState = settingsState,
+                    onSelectTab = { activeTab = it },
+                    onOpenSimulator = { showSimulator = true },
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun MainTabContent(
+    activeTab: MainTab,
+    showSimulator: Boolean,
+    biometricAvailable: Boolean,
+    homeViewModel: HomeViewModel,
+    ledgerViewModel: LedgerViewModel,
+    schedulerViewModel: SchedulerViewModel,
+    simulatorViewModel: SimulatorViewModel,
+    settingsViewModel: SettingsViewModel,
+    settingsState: SettingsUiState,
+    onSelectTab: (MainTab) -> Unit,
+    onOpenSimulator: () -> Unit,
+) {
+    val homeState by homeViewModel.uiState.collectAsStateWithLifecycle()
+    val ledgerState by ledgerViewModel.uiState.collectAsStateWithLifecycle()
+    val schedulerState by schedulerViewModel.uiState.collectAsStateWithLifecycle()
+    val simulatorState by simulatorViewModel.uiState.collectAsStateWithLifecycle()
+
+    if (showSimulator) {
+        SimulatorScreen(state = simulatorState, onCalculate = simulatorViewModel::calculate)
+        return
+    }
+    when (activeTab) {
+        MainTab.HOME -> HomeScreen(
+            state = homeState,
+            onSelectAccount = homeViewModel::selectAccount,
+            onCreateAccount = homeViewModel::createAccount,
+            onAddTransaction = { accId, type, amt, reason, done ->
+                homeViewModel.addTransaction(accId, type, amt, reason, onSuccess = done)
+            },
+            onOpenLedger = { onSelectTab(MainTab.LEDGER) },
+            onOpenSimulator = onOpenSimulator,
+            onClearError = homeViewModel::clearError,
+        )
+        MainTab.LEDGER -> LedgerScreen(
+            state = ledgerState,
+            onGoHome = { onSelectTab(MainTab.HOME) },
+        )
+        MainTab.SCHEDULER -> SchedulerScreen(
+            state = schedulerState,
+            onCreateSchedule = schedulerViewModel::createSchedule,
+            onToggleSchedule = schedulerViewModel::toggleSchedule,
+            onDeleteSchedule = schedulerViewModel::deleteSchedule,
+        )
+        MainTab.REPORTS -> ReportsScreen(
+            state = ledgerState,
+            onGoHome = { onSelectTab(MainTab.HOME) },
+        )
+        MainTab.SETTINGS -> SettingsScreen(
+            state = settingsState,
+            biometricAvailable = biometricAvailable,
+            onThemeModeChange = settingsViewModel::setThemeMode,
+            onAccentChange = settingsViewModel::setAccent,
+            onToggleBiometric = settingsViewModel::setBiometricEnabled,
+            onSignOut = settingsViewModel::signOut,
+        )
     }
 }
